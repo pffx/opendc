@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temperature & Humidity Monitor with Charts</title>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      background-color: #1a1a2e;
+      color: #e0e0e0;
+      overflow-x: hidden;
+      overflow-y: hidden;
+      flex-direction: column;
+      padding-bottom: 0px;
+      box-sizing: border-box;
+    }
+    .page-container{
+      width: min(1280px, 99vw);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 8px;
+      padding-top: 0px;
+      box-sizing: border-box;
+    }
+    h1 { color: #00bcd4; margin: 0; font-size: 22px; text-shadow: 0 0 10px rgba(0, 188, 212, 0.5); }
+
+    .toolbar{
+      width: 100%;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .toggle-btn{
+      border: 1px solid #3f3f6f;
+      background: #1a1a3a;
+      color: #e0e0e0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 700;
+      user-select: none;
+    }
+    .toggle-btn.on{
+      background: rgba(0, 188, 212, 0.18);
+      border-color: rgba(0, 188, 212, 0.7);
+      color: #c8f6ff;
+    }
+
+    .main-row{
+      display: flex;
+      gap: 14px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+    }
+    .main-container {
+      display: flex;
+      gap: 14px;
+      padding: 12px;
+      background: #2a2a4a;
+      border-radius: 15px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+      border: 1px solid #3f3f6f;
+      overflow-y: hidden;
+      width: 100%;
+      min-height: 0;
+    }
+    .hidden{
+      display: none !important;
+    }
+
+    .gauge-section { display: flex; gap: 14px; }
+    .gauge-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1a1a3a;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+      width: 170px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .gauge-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(45deg, rgba(63, 63, 111, 0.1) 0%, rgba(42, 42, 74, 0.1) 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+    h2 { margin-top: 0; margin-bottom: 6px; color: #88c0d0; font-size: 1.15em; z-index: 1; }
+    .sensor-title{
+      width: 100%;
+      text-align: left;
+      color: #00bcd4;
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 6px;
+      z-index: 1;
+    }
+    .value {
+      font-size: 2.05em;
+      font-weight: bold;
+      color: #e0e0e0;
+      margin-top: 8px;
+      margin-bottom: 6px;
+      text-shadow: 0 0 8px rgba(224, 224, 224, 0.3);
+      z-index: 1;
+    }
+
+    .thermometer-container {
+      width: 50px;
+      height: 150px;
+      background-color: #3f3f6f;
+      border-radius: 25px;
+      position: relative;
+      margin-top: 8px;
+      overflow: hidden;
+      border: 2px solid #00bcd4;
+      box-shadow: inset 0 0 15px rgba(0, 188, 212, 0.3);
+      z-index: 1;
+    }
+    .thermometer-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to top, #ff416c, #ff4b2b);
+      transition: height 0.5s ease-out;
+      border-radius: 25px;
+    }
+    .thermometer-bulb {
+      width: 70px;
+      height: 70px;
+      background-color: #ff4b2b;
+      border-radius: 50%;
+      position: absolute;
+      bottom: -35px;
+      left: 50%;
+      transform: translateX(-50%);
+      border: 3px solid #00bcd4;
+      box-shadow: 0 0 20px rgba(255, 75, 43, 0.7);
+      z-index: 2;
+    }
+
+    .humidity-gauge-container {
+      width: 50px;
+      height: 150px;
+      background-color: #3f3f6f;
+      border-radius: 25px;
+      position: relative;
+      margin-top: 8px;
+      overflow: hidden;
+      border: 2px solid #00bcd4;
+      box-shadow: inset 0 0 15px rgba(0, 188, 212, 0.3);
+      z-index: 1;
+    }
+    .humidity-gauge-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to top, #007bff, #00c6ff);
+      transition: height 0.5s ease-out;
+      border-radius: 25px;
+    }
+
+    .chart-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: auto;
+      flex: 1;
+      justify-content: space-around;
+      flex-shrink: 0;
+      min-height: 0;
+    }
+    .chart-card {
+      background: #1a1a3a;
+      padding: 10px;
+      border-radius: 12px;
+      box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+      flex-grow: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .chart-card canvas {
+      height: 240px !important;
+      width: 100% !important;
+      flex-grow: 1;
+      min-height: 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page-container">
+    <h1>Real-time Sensor Data</h1>
+
+    <div class="toolbar">
+      <button class="toggle-btn on" id="btn-Sensor1" type="button">Sensor1: ON</button>
+      <button class="toggle-btn on" id="btn-Sensor2" type="button">Sensor2: ON</button>
+    </div>
+
+    <div class="main-row" id="row-Sensor1">
+      <div class="main-container" id="container-Sensor1">
+        <div class="gauge-section">
+          <div class="gauge-card">
+            <div class="sensor-title" id="sensorName-Sensor1">Sensor: Sensor1</div>
+            <h2>Temperature</h2>
+            <div class="thermometer-container">
+              <div class="thermometer-fill" id="temperatureFill-Sensor1"></div>
+              <div class="thermometer-bulb"></div>
+            </div>
+            <span class="value" id="temperatureValue-Sensor1">-- °C</span>
+          </div>
+
+          <div class="gauge-card">
+            <div class="sensor-title"> </div>
+            <h2>Humidity</h2>
+            <div class="humidity-gauge-container">
+              <div class="humidity-gauge-fill" id="humidityFill-Sensor1"></div>
+            </div>
+            <span class="value" id="humidityValue-Sensor1">-- %</span>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <div class="chart-card">
+            <h2>Temp & Humidity History</h2>
+            <canvas id="thChart-Sensor1"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="main-row" id="row-Sensor2">
+      <div class="main-container" id="container-Sensor2">
+        <div class="gauge-section">
+          <div class="gauge-card">
+            <div class="sensor-title" id="sensorName-Sensor2">Sensor: Sensor2</div>
+            <h2>Temperature</h2>
+            <div class="thermometer-container">
+              <div class="thermometer-fill" id="temperatureFill-Sensor2"></div>
+              <div class="thermometer-bulb"></div>
+            </div>
+            <span class="value" id="temperatureValue-Sensor2">-- °C</span>
+          </div>
+
+          <div class="gauge-card">
+            <div class="sensor-title"> </div>
+            <h2>Humidity</h2>
+            <div class="humidity-gauge-container">
+              <div class="humidity-gauge-fill" id="humidityFill-Sensor2"></div>
+            </div>
+            <span class="value" id="humidityValue-Sensor2">-- %</span>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <div class="chart-card">
+            <h2>Temp & Humidity History</h2>
+            <canvas id="thChart-Sensor2"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/chart.js"></script>
+
+  <script>
+    const API_URL = 'http://10.58.11.247:35088/api/data';
+
+    const SLAVE_ID_Sensor1 = 1;
+    const SLAVE_ID_Sensor2 = 2;
+
+    const TEMP_START_ADDR = 1;
+    const HUMI_START_ADDR = 2;
+
+    const SCALE = 10.0;
+    const POLL_INTERVAL_MS = 5000;
+    const TIMEOUT_S = 10;
+
+    const TEMP_MIN = 25;
+    const TEMP_MAX = 45;
+    const HUMIDITY_MIN = 0;
+    const HUMIDITY_MAX = 100;
+
+    const MAX_HISTORICAL_RECORDS = 100;
+
+    const sensorEnabled = { Sensor1: true, Sensor2: true };
+
+    function getSlaveIdBySensor(sensorName){
+      if (sensorName === 'Sensor1') return SLAVE_ID_Sensor1;
+      if (sensorName === 'Sensor2') return SLAVE_ID_Sensor2;
+      return SLAVE_ID_Sensor2;
+    }
+
+    async function readInputRegs(sensorName, startAddr, regCount) {
+      const resp = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sensor: sensorName,
+          slave_id: getSlaveIdBySensor(sensorName),
+          function_code: 4,
+          start_addr: startAddr,
+          reg_count: regCount,
+          timeout_s: TIMEOUT_S
+        })
+      });
+
+      const json = await resp.json().catch(() => null);
+
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status} ${resp.statusText}\n${JSON.stringify(json)}`);
+      }
+      if (!json || json.status !== 'success') {
+        throw new Error(`API not success\n${JSON.stringify(json)}`);
+      }
+
+      const frame = json?.data?.response;
+      const msgType = frame?.modbus?.message_type;
+
+      if (msgType === 'exception_response') {
+        const ex = frame?.modbus?.fields;
+        throw new Error(`Modbus exception_response: ${JSON.stringify(ex)}`);
+      }
+
+      const fields = frame?.modbus?.fields || {};
+      return {
+        regs: fields.register_data_u16,
+        decoded: fields.decoded,
+        summary: fields.summary
+      };
+    }
+
+    function clamp01(x) {
+      if (x < 0) return 0;
+      if (x > 1) return 1;
+      return x;
+    }
+
+    function pickDecodedValue(decodedArr, name) {
+      if (!Array.isArray(decodedArr)) return null;
+      for (const item of decodedArr) {
+        if (item && item.name === name && typeof item.value === 'number') return item.value;
+      }
+      return null;
+    }
+
+    function createSensorUI(sensorName) {
+      const temperatureValueSpan = document.getElementById(`temperatureValue-${sensorName}`);
+      const temperatureFillDiv   = document.getElementById(`temperatureFill-${sensorName}`);
+      const humidityValueSpan    = document.getElementById(`humidityValue-${sensorName}`);
+      const humidityFillDiv      = document.getElementById(`humidityFill-${sensorName}`);
+      const thCanvas = document.getElementById(`thChart-${sensorName}`);
+
+      let temperatureHistory = [];
+      let humidityHistory = [];
+      let labels = [];
+      let recordCounter = 0;
+
+      const commonPlugins = { legend: { position: 'top', align: 'start' } };
+      const commonLayout = { padding: { left: 0, right: 0, top: 0, bottom: 0 } };
+      const commonX = { type: 'category', offset: false, title: { display: true, text: 'Record' } };
+
+      const thChart = new Chart(thCanvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: `${sensorName} Temperature (°C)`,
+              data: temperatureHistory,
+              borderColor: 'rgb(255, 99, 132)',
+              backgroundColor: 'rgba(255, 99, 132, 0.2)',
+              fill: false,
+              tension: 0.1
+            },
+            {
+              label: `${sensorName} Humidity (%)`,
+              data: humidityHistory,
+              borderColor: 'rgb(54, 162, 235)',
+              backgroundColor: 'rgba(54, 162, 235, 0.2)',
+              fill: false,
+              tension: 0.1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: commonPlugins,
+          layout: commonLayout,
+          scales: {
+            x: commonX,
+            y: {
+              title: { display: true, text: 'Value' },
+              min: Math.min(TEMP_MIN, HUMIDITY_MIN),
+              max: Math.max(TEMP_MAX, HUMIDITY_MAX)
+            }
+          }
+        }
+      });
+
+      function updateDisplay(tempC, humP) {
+        if (Number.isFinite(tempC)) {
+          temperatureValueSpan.textContent = `${tempC.toFixed(1)} °C`;
+          const tempPct = clamp01((tempC - TEMP_MIN) / (TEMP_MAX - TEMP_MIN));
+          temperatureFillDiv.style.height = `${tempPct * 100}%`;
+        }
+        if (Number.isFinite(humP)) {
+          humidityValueSpan.textContent = `${humP.toFixed(1)} %`;
+          const humPct = clamp01((humP - HUMIDITY_MIN) / (HUMIDITY_MAX - HUMIDITY_MIN));
+          humidityFillDiv.style.height = `${humPct * 100}%`;
+        }
+      }
+
+      function updateCharts(tempC, humP) {
+        recordCounter++;
+
+        if (labels.length >= MAX_HISTORICAL_RECORDS) {
+          labels.shift();
+          temperatureHistory.shift();
+          humidityHistory.shift();
+        }
+
+        labels.push(String(recordCounter));
+        temperatureHistory.push(Number.isFinite(tempC) ? tempC : null);
+        humidityHistory.push(Number.isFinite(humP) ? humP : null);
+
+        thChart.data.labels = labels;
+        thChart.update();
+      }
+
+      async function fetchOnce() {
+        if (!sensorEnabled[sensorName]) return;
+
+        const { regs, decoded } = await readInputRegs(sensorName, TEMP_START_ADDR, 2);
+
+        let temperature = pickDecodedValue(decoded, "temperature_c");
+        let humidity = pickDecodedValue(decoded, "humidity_percent");
+
+        if (!Number.isFinite(temperature) || !Number.isFinite(humidity)) {
+          if (Array.isArray(regs) && regs.length >= 2) {
+            if (!Number.isFinite(temperature)) temperature = regs[0] / SCALE;
+            if (!Number.isFinite(humidity)) humidity = regs[1] / SCALE;
+          } else if (Array.isArray(regs) && regs.length === 1) {
+            if (!Number.isFinite(temperature)) temperature = regs[0] / SCALE;
+            const r2 = await readInputRegs(sensorName, HUMI_START_ADDR, 1);
+            const regs2 = r2.regs;
+            const decoded2 = r2.decoded;
+            if (!Number.isFinite(humidity)) humidity = pickDecodedValue(decoded2, "humidity_percent");
+            if (!Number.isFinite(humidity) && Array.isArray(regs2) && regs2.length >= 1) humidity = regs2[0] / SCALE;
+          }
+        }
+
+        if (!Number.isFinite(temperature) && !Number.isFinite(humidity)) return;
+
+        updateDisplay(temperature, humidity);
+        updateCharts(temperature, humidity);
+      }
+
+      return { fetchOnce };
+    }
+
+    function setToggleUI(sensorName) {
+      const btn = document.getElementById(`btn-${sensorName}`);
+      const row = document.getElementById(`row-${sensorName}`);
+      const on = sensorEnabled[sensorName];
+
+      if (on) {
+        btn.classList.add('on');
+        btn.textContent = `${sensorName}: ON`;
+        row.classList.remove('hidden');
+      } else {
+        btn.classList.remove('on');
+        btn.textContent = `${sensorName}: OFF`;
+        row.classList.add('hidden');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof Chart === 'undefined') return;
+
+      const sensors = ['Sensor1', 'Sensor2'];
+      const uiMap = {};
+
+      for (const s of sensors) {
+        uiMap[s] = createSensorUI(s);
+      }
+
+      document.getElementById('btn-Sensor1').addEventListener('click', () => {
+        sensorEnabled.Sensor1 = !sensorEnabled.Sensor1;
+        setToggleUI('Sensor1');
+      });
+      document.getElementById('btn-Sensor2').addEventListener('click', () => {
+        sensorEnabled.Sensor2 = !sensorEnabled.Sensor2;
+        setToggleUI('Sensor2');
+      });
+
+      setToggleUI('Sensor1');
+      setToggleUI('Sensor2');
+
+		async function tick() {
+		  // Instead of Promise.allSettled (parallel), we now use a for-loop (sequential)
+		  for (const s of sensors) {
+			if (sensorEnabled[s]) {
+			  try {
+				await uiMap[s].fetchOnce();
+				// Wait 200ms between sensors to be safe
+				await new Promise(r => setTimeout(r, 200)); 
+			  } catch (err) {
+				console.error(`Error polling ${s}:`, err);
+			  }
+			}
+		  }
+		}
+
+      tick();
+      setInterval(tick, POLL_INTERVAL_MS);
+    });
+  </script>
+</body>
+</html>

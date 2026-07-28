@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Temperature & Humidity Monitor with Charts</title>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #1a1a2e;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            overflow-y: auto;
+            flex-direction: column;
+            /* 2. 添加底部内边距，预留留白（可根据需要调整数值，如40px） */
+            padding-bottom: 40px;
+            /* 3. 保证padding生效的盒模型设置 */
+            box-sizing: border-box;
+        }
+        .main-container {
+            display: flex;
+            gap: 40px;
+            padding: 30px;
+            background: #2a2a4a;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 1px solid #3f3f6f;
+            max-height: 90vh; /* Limit main container height to prevent page growth */
+            overflow-y: auto; /* Allow scrolling if content exceeds max-height */
+            /* 4. 给主容器添加底部外边距，强化底部留白 */
+            margin-bottom: 20px;
+        }
+        .gauge-section {
+            display: flex;
+            gap: 40px;
+        }
+        .gauge-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1a1a3a;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            width: 200px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .gauge-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, rgba(63, 63, 111, 0.1) 0%, rgba(42, 42, 74, 0.1) 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+        h1 {
+            color: #00bcd4;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(0, 188, 212, 0.5);
+        }
+        h2 {
+            margin-top: 0;
+            color: #88c0d0;
+            font-size: 1.5em;
+        }
+        .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #e0e0e0;
+            margin-top: 15px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 8px rgba(224, 224, 224, 0.3);
+        }
+
+        /* Thermometer Styling */
+        .thermometer-container {
+            width: 50px;
+            height: 200px;
+            background-color: #3f3f6f;
+            border-radius: 25px;
+            position: relative;
+            margin-top: 20px;
+            overflow: hidden;
+            border: 2px solid #00bcd4;
+            box-shadow: inset 0 0 15px rgba(0, 188, 212, 0.3);
+        }
+        .thermometer-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, #ff416c, #ff4b2b); /* Warm colors for temperature */
+            transition: height 0.5s ease-out;
+            border-radius: 25px;
+        }
+        .thermometer-bulb {
+            width: 70px;
+            height: 70px;
+            background-color: #ff4b2b;
+            border-radius: 50%;
+            position: absolute;
+            bottom: -35px; /* Half of height to center */
+            left: 50%;
+            transform: translateX(-50%);
+            border: 3px solid #00bcd4;
+            box-shadow: 0 0 20px rgba(255, 75, 43, 0.7);
+            z-index: 1;
+        }
+
+        /* Humidity Gauge Styling (simplified as a vertical bar) */
+        .humidity-gauge-container {
+            width: 50px;
+            height: 200px;
+            background-color: #3f3f6f;
+            border-radius: 25px;
+            position: relative;
+            margin-top: 20px;
+            overflow: hidden;
+            border: 2px solid #00bcd4;
+            box-shadow: inset 0 0 15px rgba(0, 188, 212, 0.3);
+        }
+        .humidity-gauge-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: linear-gradient(to top, #007bff, #00c6ff); /* Cool colors for humidity */
+            transition: height 0.5s ease-out;
+            border-radius: 25px;
+        }
+
+        .chart-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 500px;
+            justify-content: space-around;
+            flex-shrink: 0; /* Prevent shrinking below content size */
+            min-height: 0; /* Allow the section to shrink when needed */
+        }
+        .chart-card {
+            background: #1a1a3a;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.3);
+            flex-grow: 0; /* Allow cards to grow and fill available space */
+            min-height: 0; /* Allow individual cards to shrink */
+            display: flex;
+            flex-direction: column;
+        }
+        .chart-card canvas {
+            /* 3. 给canvas设置固定高度，宽度自适应 */
+            height: 260px !important; /* 减去card的padding，保证高度精准 */
+            width: 100% !important;
+            flex-grow: 0; /* Make canvas fill the available space within its card */
+            min-height: 0; /* Essential for Chart.js responsive behavior within flex containers */
+        }
+    </style>
+</head>
+<body>
+    <h1>Real-time Sensor Data</h1>
+    <div class="main-container">
+        <div class="gauge-section">
+            <div class="gauge-card">
+                <h2>Temperature</h2>
+                <div class="thermometer-container">
+                    <div class="thermometer-fill" id="temperatureFill"></div>
+                    <div class="thermometer-bulb"></div>
+                </div>
+                <span class="value" id="temperatureValue">-- °C</span>
+            </div>
+
+            <div class="gauge-card">
+                <h2>Humidity</h2>
+                <div class="humidity-gauge-container">
+                    <div class="humidity-gauge-fill" id="humidityFill"></div>
+                </div>
+                <span class="value" id="humidityValue">-- %</span>
+            </div>
+        </div>
+
+        <div class="chart-section">
+            <div class="chart-card">
+                <h2>Temperature History</h2>
+                <canvas id="temperatureChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h2>Humidity History</h2>
+                <canvas id="humidityChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <h1> </h1>
+
+    <script src="js/chart.js"></script>
+    <script>
+        const temperatureValueSpan = document.getElementById('temperatureValue');
+        const temperatureFillDiv = document.getElementById('temperatureFill');
+        const humidityValueSpan = document.getElementById('humidityValue');
+        const humidityFillDiv = document.getElementById('humidityFill');
+
+        const TEMP_MIN = 25;
+        const TEMP_MAX = 45;
+        const HUMIDITY_MIN = 0;
+        const HUMIDITY_MAX = 100;
+
+        const MAX_HISTORICAL_RECORDS = 100;
+        let temperatureHistory = [];
+        let humidityHistory = [];
+        let timestamps = [];
+
+        // Chart.js setup
+        const ctxTemperature = document.getElementById('temperatureChart').getContext('2d');
+        const temperatureChart = new Chart(ctxTemperature, {
+            type: 'line',
+            data: {
+                labels: timestamps,
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: temperatureHistory,
+                    borderColor: 'rgb(255, 99, 132)',
+                    backgroundColor: 'rgba(255, 99, 132, 0.2)',
+                    fill: false,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'linear',
+                        title: {
+                            display: true,
+                            text: 'Record Number'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Temperature (°C)'
+                        },
+                        min: TEMP_MIN,
+                        max: TEMP_MAX
+                    }
+                }
+            }
+        });
+
+        const ctxHumidity = document.getElementById('humidityChart').getContext('2d');
+        const humidityChart = new Chart(ctxHumidity, {
+            type: 'line',
+            data: {
+                labels: timestamps,
+                datasets: [{
+                    label: 'Humidity (%)',
+                    data: humidityHistory,
+                    borderColor: 'rgb(54, 162, 235)',
+                    backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                    fill: false,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: {
+                        type: 'linear',
+                        title: {
+                            display: true,
+                            text: 'Record Number'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Humidity (%)'
+                        },
+                        min: HUMIDITY_MIN,
+                        max: HUMIDITY_MAX
+                    }
+                }
+            }
+        });
+
+        async function fetchData() {
+            try {
+                const response = await fetch('http://10.58.11.247:35088/api/data', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        "slave_id": 1,
+                        "function_code": 3,
+                        "start_addr": 0,
+                        "reg_count": 2
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                console.log("API Response:", data);
+
+                if (data.status === "success" && data.data && data.data.response_data && data.data.response_data.modbus && data.data.response_data.modbus.fields) {
+                    const registerData = data.data.response_data.modbus.fields.register_data_16bit;
+
+                    if (registerData && registerData.length >= 2) {
+                        let temperature = registerData[0] / 10.0;
+                        let humidity = registerData[1] / 10.0;
+
+                        updateDisplay(temperature, humidity);
+                        updateCharts(temperature, humidity);
+
+                    } else {
+                        console.warn("register_data_16bit array does not contain enough values.");
+                    }
+                } else {
+                    console.error("Invalid API response format:", data);
+                }
+
+            } catch (error) {
+                console.error("Error fetching data:", error);
+            }
+        }
+
+        function updateDisplay(temperature, humidity) {
+            temperatureValueSpan.textContent = `${temperature.toFixed(1)} °C`;
+            humidityValueSpan.textContent = `${humidity.toFixed(1)} %`;
+
+            const tempPercentage = Math.max(0, Math.min(1, (temperature - TEMP_MIN) / (TEMP_MAX - TEMP_MIN)));
+            temperatureFillDiv.style.height = `${tempPercentage * 100}%`;
+
+            const humidityPercentage = Math.max(0, Math.min(1, (humidity - HUMIDITY_MIN) / (HUMIDITY_MAX - HUMIDITY_MIN)));
+            humidityFillDiv.style.height = `${humidityPercentage * 100}%`;
+        }
+
+        let recordCounter = 0; // Initialize record counter
+
+        function updateCharts(temperature, humidity) {
+            recordCounter++; // Increment counter for each update
+
+            if (timestamps.length >= MAX_HISTORICAL_RECORDS) {
+                timestamps.shift();
+                temperatureHistory.shift();
+                humidityHistory.shift();
+            }
+
+            timestamps.push(recordCounter); // Use counter instead of timestamp
+            temperatureHistory.push(temperature);
+            humidityHistory.push(humidity);
+
+            temperatureChart.update();
+            humidityChart.update();
+        }
+
+        fetchData();
+        setInterval(fetchData, 5000);
+    </script>
+</body>
+</html>

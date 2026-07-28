@@ -1,0 +1,7 @@
+config.env
+app-server/config.json
+app-client--var-www-html/rs485-com4-combine-4sensors/js/deploy-config.js
+app-server/run.log
+frontend.log
+*.pyc
+__pycache__/

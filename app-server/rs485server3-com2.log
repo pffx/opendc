@@ -1,0 +1,95 @@
+Program exited gracefully
+nokia@nokia-virtual-machine:~/opendc-app-server$ python3 rs485server3-com2.py 
+UDP Server started on port 8888 (listening for Modbus data)
+HTTP Server starting on 0.0.0.0:5088
+ * Serving Flask app 'rs485server3-com2'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5088
+ * Running on http://172.18.165.60:5088
+Press CTRL+C to quit
+172.18.165.61 - - [31/Dec/2025 12:15:25] "OPTIONS /api/data HTTP/1.1" 200 -
+
+Received POST data: {
+  "slave_id": 1,
+  "function_code": 3,
+  "start_addr": 0,
+  "reg_count": 2
+}
+modbus_hex: 010300000002C40B
+UDP socket is created
+sended HEX data: 010300000002C40B
+sended bytes: b'\x01\x03\x00\x00\x00\x02\xc4\x0b'
+target: 50.60.50.80:6666
+UDP socket is closed
+
+Received UDP data from 50.60.50.80:6666
+  Raw bytes: b'\x01\x03\x04\x01\x85\x00\xd2j{' | Hex: 010304018500D26A7B
+length: 9
+Parsed Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6666
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        389,
+        210
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0x7b6a",
+      "calculated": "0x7b6a",
+      "check": true
+    }
+  },
+  "raw_hex": "010304018500D26A7B",
+  "timestamp": "2025-12-31 12:15:25"
+}
+
+Received Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6666
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        389,
+        210
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0x7b6a",
+      "calculated": "0x7b6a",
+      "check": true
+    }
+  },
+  "raw_hex": "010304018500D26A7B",
+  "timestamp": "2025-12-31 12:15:25"
+}
+172.18.165.61 - - [31/Dec/2025 12:15:25] "POST /api/data HTTP/1.1" 200 -

@@ -1,0 +1,183 @@
+nokia@nokia-virtual-machine:~/opendc-app-server$ python3 rs485server3-com3.py 
+UDP Server started on port 8883 (listening for Modbus data)
+HTTP Server starting on 0.0.0.0:35088
+ * Serving Flask app 'rs485server3-com3'
+ * Debug mode: off
+WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:35088
+ * Running on http://172.18.165.60:35088
+Press CTRL+C to quit
+172.18.165.61 - - [31/Dec/2025 12:17:48] "OPTIONS /api/data HTTP/1.1" 200 -
+
+Received POST data: {
+  "slave_id": 1,
+  "function_code": 3,
+  "start_addr": 0,
+  "reg_count": 2
+}
+modbus_hex: 010300000002C40B
+UDP socket is created
+sended HEX data: 010300000002C40B
+sended bytes: b'\x01\x03\x00\x00\x00\x02\xc4\x0b'
+target: 50.60.50.80:6663
+UDP socket is closed
+
+Received UDP data from 50.60.50.80:6663
+  Raw bytes: b'\x01\x03\x04\x01\x17\x01\x86\xcb\xf9' | Hex: 01030401170186CBF9
+length: 9
+Parsed Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6663
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        279,
+        390
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0xf9cb",
+      "calculated": "0xf9cb",
+      "check": true
+    }
+  },
+  "raw_hex": "01030401170186CBF9",
+  "timestamp": "2025-12-31 12:17:48"
+}
+
+Received Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6663
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        279,
+        390
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0xf9cb",
+      "calculated": "0xf9cb",
+      "check": true
+    }
+  },
+  "raw_hex": "01030401170186CBF9",
+  "timestamp": "2025-12-31 12:17:48"
+}
+172.18.165.61 - - [31/Dec/2025 12:17:48] "POST /api/data HTTP/1.1" 200 -
+172.18.165.61 - - [31/Dec/2025 12:17:53] "OPTIONS /api/data HTTP/1.1" 200 -
+
+Received POST data: {
+  "slave_id": 1,
+  "function_code": 3,
+  "start_addr": 0,
+  "reg_count": 2
+}
+modbus_hex: 010300000002C40B
+UDP socket is created
+sended HEX data: 010300000002C40B
+sended bytes: b'\x01\x03\x00\x00\x00\x02\xc4\x0b'
+target: 50.60.50.80:6663
+UDP socket is closed
+
+Received UDP data from 50.60.50.80:6663
+  Raw bytes: b'\x01\x03\x04\x01\x17\x01\x86\xcb\xf9' | Hex: 01030401170186CBF9
+length: 9
+Parsed Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6663
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        279,
+        390
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0xf9cb",
+      "calculated": "0xf9cb",
+      "check": true
+    }
+  },
+  "raw_hex": "01030401170186CBF9",
+  "timestamp": "2025-12-31 12:17:53"
+}
+
+Received Modbus data: {
+  "port_id": "2",
+  "status": "success",
+  "error": "",
+  "sender_info": {
+    "ip": "50.60.50.80",
+    "port": 6663
+  },
+  "modbus": {
+    "slave_address": 1,
+    "function_code": 3,
+    "message_type": "response",
+    "fields": {
+      "byte_count": 4,
+      "register_count": 2,
+      "register_data_16bit": [
+        279,
+        390
+      ],
+      "register_data_32bit_float": [
+        0.0
+      ]
+    },
+    "crc": {
+      "received": "0xf9cb",
+      "calculated": "0xf9cb",
+      "check": true
+    }
+  },
+  "raw_hex": "01030401170186CBF9",
+  "timestamp": "2025-12-31 12:17:53"
+}
+172.18.165.61 - - [31/Dec/2025 12:17:53] "POST /api/data HTTP/1.1" 200 -
+^C
+Main program: Stopping servers...
+Program exited gracefully
+nokia@nokia-virtual-machine:~/opendc-app-server$ 
+[com3] 0:bash*                                             

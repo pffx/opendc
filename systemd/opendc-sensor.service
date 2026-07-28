@@ -1,0 +1,16 @@
+[Unit]
+Description=OpenDC XY-MD03 Sensor Server
+After=network.target
+
+[Service]
+Type=simple
+User={{RUN_USER}}
+WorkingDirectory={{INSTALL_DIR}}/app-server
+ExecStart=/usr/bin/python3 {{INSTALL_DIR}}/app-server/XY_MD03_server_v6-com4-sensor-1-2-3-4.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:{{INSTALL_DIR}}/app-server/run.log
+StandardError=append:{{INSTALL_DIR}}/app-server/run.log
+
+[Install]
+WantedBy=multi-user.target

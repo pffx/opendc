@@ -1,0 +1,17 @@
+server {
+    listen 80;
+    server_name _;
+
+    root {{NGINX_WEB_ROOT}}/rs485-com4-combine-4sensors;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location /api/ {
+        proxy_pass http://127.0.0.1:{{HTTP_PORT}}/api/;
+        proxy_set_header Host $host;
+        add_header Access-Control-Allow-Origin *;
+    }
+}
